@@ -1,0 +1,7 @@
+faster-whisper
+yt-dlp[default,curl-cffi]
+flask
+boto3
+pypdf
+python-docx
+opencv-python-headless<5  # 5.x dropped the bundled Haar face detector

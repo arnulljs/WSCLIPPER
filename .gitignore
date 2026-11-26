@@ -1,0 +1,9 @@
+# never push your data, videos or keys
+studio/
+work/
+assets/
+sfx/
+*.mp4
+*.mov
+*.mkv
+__pycache__/

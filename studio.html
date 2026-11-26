@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clipper Studio</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mut:#6b6a66;--line:#e3e1db;--acc:#e8572a;--ok:#2f8a4c;--bad:#c23b2f;--warn:#b7791f}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1f1e1c;--ink:#ecebe7;--mut:#9b9992;--line:#34322e;--ok:#5cc07c;--bad:#ef6a5d;--warn:#e0a84a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;gap:4px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:2}
+header b{margin-right:18px;font-size:17px}
+header button{background:none;border:0;color:var(--mut);padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit}
+header button.on{color:var(--ink);background:var(--bg);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+h2{font-size:17px;margin:0 0 12px}h3{font-size:15px;margin:16px 0 6px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input[type=text],input[type=password],input[type=number],input[type=time],textarea,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:90px;resize:vertical}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn:disabled{opacity:.5;cursor:default}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--mut);cursor:pointer}
+.drop.hot{border-color:var(--acc);color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:240px 1fr;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.jobs a{display:block;padding:10px 12px;border-radius:8px;color:inherit;text-decoration:none;border:1px solid transparent}
+.jobs a.on{background:var(--card);border-color:var(--line)}
+.jobs small,.mut{color:var(--mut);font-size:13px}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}.pill.warn{color:var(--warn)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:260px;overflow:auto;font-size:12px;white-space:pre-wrap}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.clip video{width:100%;aspect-ratio:9/16;background:#000;border-radius:8px}
+.clip textarea{min-height:70px;font-size:13px}
+.notes{color:var(--warn);font-size:12px;margin:6px 0}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);margin:8px 0}
+.schedule-day{margin:22px 0 10px}
+.schedule-day h3{font-size:18px;margin:0 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.schedule-day h3 small{color:var(--mut);font-size:13px;font-weight:500;margin-left:8px}
+.schedule-post{display:grid;grid-template-columns:105px 62px minmax(0,1fr) auto;gap:14px;align-items:start;padding:13px 0;border-bottom:1px solid var(--line)}
+.schedule-clock time{display:block;font-size:24px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.schedule-clock time small{font-size:14px}
+.schedule-clock .pill{margin-top:6px}
+.schedule-thumb{display:grid;place-items:center;width:62px;aspect-ratio:9/16;overflow:hidden;border-radius:8px;background:var(--bg);color:var(--mut);text-align:center;font-size:11px;border:1px solid var(--line)}
+.schedule-thumb img,.schedule-thumb span{grid-area:1/1}
+.schedule-thumb img{width:100%;height:100%;object-fit:cover}
+.schedule-title{display:block;font-size:16px;overflow-wrap:anywhere}
+.schedule-caption{margin:5px 0;color:var(--mut);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.schedule-account{display:flex;align-items:center;gap:7px;margin:3px 0 0;font-weight:600;overflow-wrap:anywhere}
+.schedule-platform-icon{width:23px;height:23px;flex:none}
+.schedule-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:255px}
+.schedule-actions .btn{font-size:13px;padding:6px 9px}
+.schedule-filters{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px}
+.schedule-filters label{margin-top:0}
+.schedule-filters select{width:auto;max-width:100%}
+@media(max-width:750px){.schedule-post{grid-template-columns:86px 54px minmax(0,1fr);gap:10px}.schedule-thumb{width:54px}.schedule-clock time{font-size:20px}.schedule-clock time small{font-size:12px}.schedule-actions{grid-column:2/-1;justify-content:flex-start;max-width:none}}
+.err{color:var(--bad);font-size:13px;margin-top:8px}
+.steps li{margin:3px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}@media (max-width:600px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <b>Clipper Studio</b>
+  <button data-tab="new" class="on">New</button>
+  <button data-tab="jobs">Jobs</button>
+  <button data-tab="schedule">Schedule</button>
+  <button data-tab="settings">Settings</button>
+  <span id="busy" class="mut" style="margin-left:auto"></span>
+</header>
+<main>
+
+<section id="new">
+  <div class="card">
+    <h2>1. The video (a long stream or a finished clip)</h2>
+    <div id="vdrop" class="drop">Drop the video here, or click to choose</div>
+    <input id="vfile" type="file" accept="video/*" hidden>
+    <label>…or paste a file path / YouTube / Kick link (faster for big files: nothing gets copied)</label>
+    <input id="vpath" type="text" placeholder='Z:\jokoy\episode.mp4  or  https://...'>
+  </div>
+  <div class="card">
+    <h2>2. The campaign brief (optional)</h2>
+    <div id="bdrop" class="drop">Drop the brief (.txt, .pdf, .docx) or paste it below</div>
+    <input id="bfile" type="file" accept=".txt,.md,.pdf,.docx" hidden>
+    <textarea id="brief" style="min-height:220px;margin-top:10px" placeholder="Paste the whole brief here, or leave it empty to post the clip as-is"></textarea>
+  </div>
+  <div class="card">
+    <h2>3. Logos and overlays (optional)</h2>
+    <button type="button" id="graphics_drop" class="drop" style="width:100%;background:var(--bg);font:inherit">Drop graphics here, or click to choose</button>
+    <input id="graphics_files" type="file" accept=".png,.jpg,.jpeg,.webp,.mp4,.mov,.webm" multiple hidden>
+    <p class="mut">Up to four overlays. PNG, JPEG and WebP up to 8 MB. MP4, MOV and WebM up to 32 MB.</p>
+    <ul id="graphics_list" class="steps"></ul>
+    <div class="row" style="margin-top:12px">
+      <button id="go" class="btn">Set up clips</button>
+      <span id="gostat" class="mut"></span>
+    </div>
+    <div id="goerr" class="err"></div>
+  </div>
+</section>
+
+<section id="jobs" hidden>
+  <div class="grid">
+    <div class="jobs" id="joblist"></div>
+    <div id="job"></div>
+  </div>
+</section>
+
+<section id="schedule" hidden>
+  <div class="card">
+    <div class="row"><h2 style="margin:0">Posting schedule</h2>
+      <button id="resched" class="btn ghost" style="margin-left:auto" title="After changing the post time in Settings">Reschedule all to the current post time</button>
+      <button id="refresh" class="btn ghost">Check post statuses</button></div>
+    <p class="mut" id="schedmode"></p>
+    <div class="schedule-filters">
+      <div><label for="schedule_filter">Show posts</label>
+        <select id="schedule_filter"><option value="active">Needs attention or upcoming</option><option value="published">Published</option><option value="all">All posts</option></select></div>
+      <div><label for="schedule_account_filter">Filter by account</label>
+        <select id="schedule_account_filter"><option value="">All accounts</option></select></div>
+    </div>
+    <div id="sched"></div>
+  </div>
+</section>
+
+<section id="settings" hidden>
+  <div class="card">
+    <h2>Settings</h2>
+    <div class="two">
+      <div><label>OpenCode model (from <code>opencode models</code>)</label><input id="s_model" type="text"></div>
+      <div><label>Daily post time (your local time)</label><input id="s_post_time" type="time"></div>
+      <div><label>Second daily post time (blank = once a day)</label><input id="s_post_time2" type="time"></div>
+      <div><label>Clips to render per video (best first)</label><input id="s_top" type="number" min="1" max="50"></div>
+      <div><label>AMD GPU encoding</label><select id="s_amd"><option value="auto">Auto-detect</option><option value="on">On</option><option value="off">Off</option></select></div>
+    </div>
+    <p class="mut">Pick a post time when your target audience is awake: 7:00 in Manila is evening in the US and late night in the UK.</p>
+    <h3>Autopilot</h3>
+    <label><input id="s_autopilot" type="checkbox" style="width:auto"> After a video (and brief, if any) is dropped in, clip, approve and schedule everything with no clicks</label>
+    <p class="mut">Nobody checks the clips before they post. Clips whose caption misses a required tag stay in Jobs for you.</p>
+    <h3>Auto-posting</h3>
+    <p class="mut">Zernio: first 2 connected accounts free. Blotato: paid. Without a key, scheduled clips go on a free daily to-do list instead. The key is saved only on this computer (studio\settings.json).</p>
+    <label>Service</label>
+    <select id="s_poster"><option value="zernio">Zernio</option><option value="blotato">Blotato</option></select>
+    <label>API key <span id="haskey"></span></label>
+    <input id="s_key" type="password" placeholder="leave blank to keep the saved key" autocomplete="off">
+    <div class="row" style="margin-top:10px">
+      <button id="loadacc" class="btn ghost">Load my connected accounts</button>
+      <button id="clearkey" class="btn ghost">Remove key</button>
+    </div>
+    <div class="two" id="accs"></div>
+    <label>Hashtags added on each platform (on top of the clip's own)</label>
+    <div class="two"><div><label>TikTok</label><input id="s_tag_tiktok" type="text"></div>
+      <div><label>YouTube Shorts</label><input id="s_tag_youtube" type="text"></div>
+      <div><label>Instagram Reels</label><input id="s_tag_instagram" type="text"></div></div>
+    <p class="mut">Keep these few. Specific tags (#jasontheween #gta6) are written per clip by the AI; big generic tags barely change reach.</p>
+    <label>TikTok visibility</label>
+    <select id="s_tiktok_privacy"><option>PUBLIC_TO_EVERYONE</option><option>FOLLOWER_OF_CREATOR</option><option>MUTUAL_FOLLOW_FRIENDS</option><option>SELF_ONLY</option></select>
+    <h3>Buffer TikTok</h3>
+    <label for="s_buffer_key">Buffer API key <span id="buffer_key_status" class="mut"></span></label>
+    <input id="s_buffer_key" type="password" placeholder="Leave blank to keep the saved key" autocomplete="off">
+    <label for="s_buffer_media_base">Public HTTPS Studio media URL</label>
+    <input id="s_buffer_media_base" type="url" placeholder="https://clips.example.com">
+    <button id="loadbuffer" class="btn ghost">Load Buffer TikTok channels</button>
+    <div id="buffer_channels"></div>
+    <p class="mut">Choose your channels in posting order. Studio fills both times on each channel before moving to the next, when both daily post times are set.</p>
+    <h3>Cloudflare R2 media</h3>
+    <label for="r2_account_id">Cloudflare account ID</label><input id="r2_account_id" type="text">
+    <label for="r2_bucket">R2 bucket</label><input id="r2_bucket" type="text">
+    <label for="r2_public_base">Bucket public HTTPS URL</label><input id="r2_public_base" type="url">
+    <label for="r2_access_key">R2 access key ID</label><input id="r2_access_key" type="password" autocomplete="off">
+    <label for="r2_secret_key">R2 secret access key</label><input id="r2_secret_key" type="password" autocomplete="off">
+    <p class="mut" id="r2_status"></p>
+    <div class="row" style="margin-top:16px"><button id="savesettings" class="btn">Save settings</button><span id="sstat" class="mut"></span></div>
+    <div id="serr" class="err"></div>
+  </div>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let S = {jobs: [], schedule: [], settings: {}}, cur = null, curSig = "", vfile = null;
+const api = async (url, opt = {}) => {
+  const r = await fetch(url, {headers: {"Content-Type": "application/json"}, ...opt});
+  const j = r.headers.get("content-type")?.includes("json") ? await r.json() : await r.text();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+};
+
+// ---- tabs
+document.querySelectorAll("header [data-tab]").forEach(b => b.onclick = () => tab(b.dataset.tab));
+function tab(t) {
+  document.querySelectorAll("header [data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  document.querySelectorAll("main > section").forEach(s => s.hidden = s.id !== t);
+  if (t === "settings") fillSettings();
+  if (t === "schedule") loadScheduleAccountNames();
+}
+
+// ---- drop zones
+function dropzone(zone, input, onfile) {
+  zone.onclick = () => input.click();
+  input.onchange = () => input.files[0] && onfile(input.files[0]);
+  zone.ondragover = e => { e.preventDefault(); zone.classList.add("hot"); };
+  zone.ondragleave = () => zone.classList.remove("hot");
+  zone.ondrop = e => { e.preventDefault(); zone.classList.remove("hot"); e.dataTransfer.files[0] && onfile(e.dataTransfer.files[0]); };
+}
+dropzone($("#vdrop"), $("#vfile"), f => { vfile = f; $("#vpath").value = ""; $("#vdrop").textContent = `✓ ${f.name} (${(f.size/1e9).toFixed(2)} GB)`; });
+dropzone($("#bdrop"), $("#bfile"), async f => {
+  const fd = new FormData(); fd.append("file", f);
+  try { const r = await fetch("/api/extract", {method: "POST", body: fd}).then(r => r.json());
+    if (r.error) throw new Error(r.error); $("#brief").value = r.text; $("#bdrop").textContent = `✓ ${f.name}`;
+  } catch (e) { $("#goerr").textContent = e.message; }
+});
+
+function graphicsEditor(prefix, entries, error) {
+  const drop = $(`#${prefix}_drop`), input = $(`#${prefix}_files`), list = $(`#${prefix}_list`);
+  const draw = () => {
+    list.innerHTML = entries.map((entry, i) => `<li><div class="row">
+      <span>${esc(entry.name)}</span><button type="button" class="btn ghost" data-remove-graphic="${i}">Remove</button></div>
+      ${entry.video ? `<label class="check"><input type="checkbox" data-key-graphic="${i}" ${entry.chromakey ? "checked" : ""}> Remove green background</label>` : ""}</li>`).join("");
+  };
+  const add = files => {
+    const incoming = [...files].filter(f => !entries.some(g => g.upload?.name === f.name && g.upload.size === f.size && g.upload.lastModified === f.lastModified))
+      .map(file => ({upload: file, name: file.name, video: /\.(mp4|mov|webm)$/i.test(file.name), chromakey: false}));
+    error.textContent = "";
+    if (incoming.some(e => (!e.video && !/\.(png|jpe?g|webp)$/i.test(e.name)) || !e.upload.size || e.upload.size > (e.video ? 32 : 8) * 1024 * 1024)) {
+      error.textContent = "Choose PNG, JPEG or WebP images up to 8 MB, or MP4, MOV or WebM videos up to 32 MB.";
+    } else if (entries.length + incoming.length > 4) {
+      error.textContent = "Choose up to four overlays.";
+    } else {
+      entries.push(...incoming);
+      draw();
+    }
+  };
+  drop.onclick = () => input.click();
+  input.onchange = event => { add(event.target.files); event.target.value = ""; };
+  drop.ondragover = event => { event.preventDefault(); drop.classList.add("hot"); };
+  drop.ondragleave = () => drop.classList.remove("hot");
+  drop.ondrop = event => { event.preventDefault(); drop.classList.remove("hot"); add(event.dataTransfer.files); };
+  list.onclick = event => {
+    const button = event.target.closest("[data-remove-graphic]");
+    if (button) { entries.splice(Number(button.dataset.removeGraphic), 1); draw(); }
+  };
+  list.onchange = event => {
+    const i = event.target.dataset.keyGraphic;
+    if (i !== undefined) entries[Number(i)].chromakey = event.target.checked;
+  };
+  draw();
+  return draw;
+}
+function appendGraphics(form, entries) {
+  let i = 0;
+  for (const entry of entries) {
+    if (entry.upload) {
+      form.append("graphics", entry.upload);
+      if (entry.chromakey) form.append("key_graphics", String(i));
+      i++;
+    } else {
+      form.append("retain", entry.file);
+      if (entry.chromakey) form.append("key_retained", entry.file);
+    }
+  }
+}
+async function sendForm(url, form) {
+  const response = await fetch(url, {method: "POST", body: form});
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Could not upload the files.");
+  return result;
+}
+const jobGraphics = [];
+const renderGraphics = graphicsEditor("graphics", jobGraphics, $("#goerr"));
+
+// ---- new job
+$("#go").onclick = async () => {
+  $("#goerr").textContent = "";
+  const path = $("#vpath").value.trim();
+  if (!vfile && !path) return $("#goerr").textContent = "Add the video first (drop it or paste a path/link).";
+  $("#go").disabled = true;
+  try {
+    let created;
+    const fields = {brief: $("#brief").value, source: vfile ? "" : path, name: vfile?.name || ""};
+    if (jobGraphics.length) {
+      const form = new FormData();
+      for (const [key, value] of Object.entries(fields)) form.append(key, value);
+      appendGraphics(form, jobGraphics);
+      created = await sendForm("/api/jobs", form);
+    } else {
+      created = await api("/api/jobs", {method: "POST", body: JSON.stringify(fields)});
+    }
+    const {id} = created;
+    if (vfile) await sendVideo(id, vfile, p => $("#gostat").textContent = `Uploading video… ${p}%`);
+    vfile = null; $("#vdrop").textContent = "Drop the video here, or click to choose"; $("#vpath").value = ""; $("#brief").value = "";
+    $("#bdrop").textContent = "Drop the brief (.txt, .pdf, .docx) or paste it below"; $("#gostat").textContent = "";
+    jobGraphics.length = 0; renderGraphics();
+    cur = id; curSig = ""; await poll(); tab("jobs");
+  } catch (e) { $("#goerr").textContent = e.message; }
+  $("#go").disabled = false;
+};
+// Google Cloud: one PUT into a Cloud Storage upload session; Azure: 4 MiB ranges into the file share; local: stream to the app
+async function sendVideo(id, file, prog) {
+  const az = await api(`/api/jobs/${id}/upload-url?name=${encodeURIComponent(file.name)}`);
+  if (!az.url) return upload(`/api/jobs/${id}/video?name=${encodeURIComponent(file.name)}`, file, prog);
+  if (az.kind === "gcs") {
+    await upload(az.url, file, prog);
+    return api(`/api/jobs/${id}/uploaded?name=${encodeURIComponent(az.name)}`, {method: "POST"});
+  }
+  const put = async (q, headers, body) => {
+    for (let tries = 0; ; tries++) {
+      const r = await fetch(az.url + q, {method: "PUT", headers, body});
+      if (r.ok) return;
+      if (tries === 4) throw new Error(`Upload to Azure failed (${r.status})`);
+      await new Promise(ok => setTimeout(ok, 2000 * (tries + 1)));
+    }
+  };
+  await put("", {"x-ms-type": "file", "x-ms-content-length": String(file.size)});
+  const MB4 = 4 << 20, n = Math.ceil(file.size / MB4); let next = 0, done = 0;
+  const lane = async () => { while (next < n) { const i = next++, a = i * MB4, b = Math.min(file.size, a + MB4) - 1;
+    await put("&comp=range", {"x-ms-write": "update", "x-ms-range": `bytes=${a}-${b}`}, file.slice(a, b + 1)); prog(Math.round(100 * ++done / n)); } };
+  await Promise.all([lane(), lane(), lane(), lane()]);
+  await api(`/api/jobs/${id}/uploaded?name=${encodeURIComponent(az.name)}`, {method: "POST"});
+}
+function upload(url, file, prog) {
+  return new Promise((ok, bad) => {
+    const x = new XMLHttpRequest(); x.open("PUT", url);
+    x.upload.onprogress = e => prog(Math.round(100 * e.loaded / e.total));
+    x.onload = () => x.status < 300 ? ok() : bad(new Error("Upload failed")); x.onerror = () => bad(new Error("Upload failed"));
+    x.send(file);
+  });
+}
+
+// ---- polling
+// redraw only when the content changed, and never while text inside is selected (a redraw would wipe the selection)
+function setHTML(el, html) {
+  const sel = getSelection();
+  if (el._h === html || (sel && !sel.isCollapsed && el.contains(sel.anchorNode))) return false;
+  el.innerHTML = html; el._h = html; return true;
+}
+async function poll() {
+  try { S = await api("/api/state"); } catch { return; }
+  $("#busy").textContent = S.busy ? `${S.busy} task(s) queued` : "";
+  renderJobs(); renderSchedule();
+}
+setInterval(poll, 2500); poll();
+
+const LABEL = {"waiting-video":"uploading", analyzing:"reading brief…", configured:"check settings", clipping:"clipping…",
+  cancelling:"stopping…", cancelled:"cancelled", review:"review clips", failed:"failed"};
+function renderJobs() {
+  const listChanged = setHTML($("#joblist"), S.jobs.map(j => `<a href="#" data-id="${j.id}" class="${j.id === cur ? "on" : ""}">
+    <div>${esc(j.config?.campaign || "new job")}${j.revision_of ? " · Revision" : ""}</div><small>${esc(j.name)} · ${LABEL[j.status] || j.status}</small></a>`).join("") || `<p class="mut">No jobs yet.</p>`);
+  if (listChanged) $("#joblist").querySelectorAll("a").forEach(a => a.onclick = e => { e.preventDefault(); cur = a.dataset.id; curSig = ""; renderJobs(); });
+  if (!cur && S.jobs[0]) cur = S.jobs[0].id;
+  const j = S.jobs.find(j => j.id === cur);
+  if (!j) return $("#job").innerHTML = "";
+  const destinations = S.schedule.filter(e => e.job === j.id && e.platform === "tiktok");
+  const sig = JSON.stringify([j.status, j.note, j.clips.map(c => [c.file, c.state, c.sponsored]), !!j.config,
+    S.settings.has_buffer_key, S.settings.buffer_channels, destinations.map(e => [e.id, e.status])]);
+  if (sig !== curSig) { curSig = sig; renderJob(j); }
+  if (["clipping", "cancelling", "cancelled", "failed"].includes(j.status)) api(`/api/jobs/${j.id}/log`).then(t => {
+    const p = $("#log"), sel = getSelection();
+    if (!p || p.textContent === t || (sel && !sel.isCollapsed && p.contains(sel.anchorNode))) return;  // keep a selection to copy
+    const atEnd = p.scrollHeight - p.scrollTop - p.clientHeight < 40;
+    p.textContent = t;
+    if (atEnd) p.scrollTop = 1e9;  // follow new output only if you were already at the bottom
+  });
+}
+
+// ---- job detail
+const FIELDS = [
+  ["campaign","Campaign name"],["content_type","Type",["talk","music","gaming"]],["clip_length","Clip length (seconds, lo-hi)"],
+  ["music_range","Music video part to use (e.g. 4:26-)"],["layout","Layout",["crop","blur","stack"]],["facecam","Facecam box x,y,w,h (stack only, blank = find it automatically)"],["whole","Video is already cut (keep the whole clip, just reframe)"],
+  ["platforms","Post to"],["tighten","Cut pauses longer than (s, 0 = off)"],
+  ["sponsored","Paid campaign post (TikTok: marked as paid partnership)"],["official_sound_required","Official sound must be attached in the app"],["watermark_required","Campaign watermark required"],
+  ["allow_emojis","Emoji pops"],["allow_sfx","Sound effects"],["cold_open","Cold open (best line first)"],["hook_whole_clip","Keep hook text on the whole clip"],
+  ["caption_must","Every caption must contain (one per line)"],["caption_ban","Never mention (one per line)"],
+  ["on_screen_lines","Approved on-screen lines (one per line)"],["caption_lines","Music captions to rotate (one per line)"],
+  ["picking_brief","Rules for the AI picking moments"],["manual_steps","Still manual (one per line)"],["audience","Audience requirement"],
+];
+function field([k, label, opts], v) {
+  const id = `c_${k}`;
+  if (k === "platforms") return `<label>${label}</label><div class="row">${["tiktok","instagram","youtube"].map(p =>
+    `<span class="check"><input type="checkbox" id="pf_${p}" ${v.includes(p) ? "checked" : ""}>${p}</span>`).join("")}</div>`;
+  if (typeof v === "boolean") return `<label class="check"><input type="checkbox" id="${id}" ${v ? "checked" : ""}>${label}</label>`;
+  if (opts) return `<label>${label}</label><select id="${id}">${opts.map(o => `<option ${o === v ? "selected" : ""}>${o}</option>`).join("")}</select>`;
+  if (Array.isArray(v)) return `<label>${label}</label><textarea id="${id}">${esc(v.join("\n"))}</textarea>`;
+  if (k === "picking_brief") return `<label>${label}</label><textarea id="${id}" style="min-height:160px">${esc(v)}</textarea>`;
+  return `<label>${label}</label><input type="${typeof v === "number" ? "number" : "text"}" step="0.1" id="${id}" value="${esc(v)}">`;
+}
+function readConfig(c) {
+  const out = {...c};
+  for (const [k] of FIELDS) {
+    if (k === "platforms") { out[k] = ["tiktok","instagram","youtube"].filter(p => $(`#pf_${p}`).checked); continue; }
+    const el = $(`#c_${k}`), v = c[k];
+    out[k] = typeof v === "boolean" ? el.checked : Array.isArray(v) ? el.value.split("\n").map(s => s.trim()).filter(Boolean)
+           : typeof v === "number" ? Number(el.value) || 0 : el.value.trim();
+  }
+  const keepAudio = $("#c_music_keep_audio");
+  if (keepAudio) out.music_keep_audio = keepAudio.checked;
+  return out;
+}
+function renderJob(j) {
+  const head = `<div class="row"><h2 style="margin:0">${esc(j.config?.campaign || "New job")}</h2>
+    <span class="pill ${j.status === "failed" ? "bad" : j.status === "review" ? "ok" : ""}">${LABEL[j.status] || j.status}</span></div>
+    <p class="mut">${esc(j.name)}</p>${j.note ? `<p class="err">${esc(j.note)}</p>` : ""}`;
+  let body = j.graphics?.length ? `<p class="mut">Graphics on every clip · ${j.graphics.map(g => esc(g.name)).join(", ")}</p>` : "";
+  if (j.revision_of) body += `<p><button class="btn ghost" id="revision_parent">Open original job</button></p>
+    <p class="mut">Adjustment: ${esc(j.adjustment)}</p>
+    ${j.revision_summary ? `<p>${esc(j.revision_summary)}</p>` : ""}`;
+  if (j.status === "analyzing" || j.status === "waiting-video") body += `<p>Reading the brief with your AI model… usually under a minute.</p>`;
+  if (j.revision_of && j.status === "failed") body += `<button class="btn" id="restart">Retry revision</button>`;
+  if (j.config && (j.status === "configured" || (j.status === "failed" && !j.revision_of))) {
+    const c = j.config;
+    body += `<p class="mut">This is what the AI understood from the brief. Fix anything wrong, then start.</p>
+      ${c.audience ? `<p><b>Audience:</b> ${esc(c.audience)}</p>` : ""}
+      ${c.manual_steps.length ? `<h3>You'll still need to do this yourself</h3><ul class="steps">${c.manual_steps.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
+      <div class="two">${FIELDS.slice(0, 8).map(f => `<div>${field(f, c[f[0]])}</div>`).join("")}</div>
+      ${FIELDS.slice(8, 14).map(f => field(f, c[f[0]])).join("")}
+      ${c.watermark_required && !j.graphics?.length ? `<label>Watermark PNG</label><input type="file" id="wm" accept="image/png"><span id="wmstat" class="mut"></span>` : ""}
+      ${FIELDS.slice(14).map(f => field(f, c[f[0]])).join("")}
+      ${c.content_type === "music" ? `<label class="check"><input type="checkbox" id="c_music_keep_audio" ${c.music_keep_audio ? "checked" : ""}> Keep the original performance audio</label>` : ""}
+      <div class="row" style="margin-top:16px"><button class="btn" id="start">Start clipping</button></div><div class="err" id="jerr"></div>`;
+  }
+  if (j.status === "clipping") body += `<p>Transcribing, picking moments and rendering. A long VOD can take an hour; you can close this tab, it keeps going.</p>
+    <button class="btn ghost" id="cancel_clip">Cancel clipping</button><div class="err" id="cancel_error"></div>`;
+  if (j.status === "cancelled") body += `<button class="btn" id="restart">Resume clipping</button>`;
+  if (["clipping", "cancelling", "cancelled", "failed"].includes(j.status)) body += `<h3>Log</h3><pre id="log"></pre>`;
+  if (j.status === "review" && j.clips.length) body += `<details id="revision_details" style="margin-top:16px"><summary>Revise with AI</summary>
+    <form id="revise_job">
+      <label for="revision_prompt">What should change?</label>
+      <textarea id="revision_prompt" maxlength="4000" placeholder="Keep the first two clips, tighten the pauses, and make the hooks shorter."></textarea>
+      <label for="revision_brief">Campaign brief</label>
+      <textarea id="revision_brief" maxlength="100000" placeholder="Loading the original brief…" disabled></textarea>
+      <label for="revision_brief_file">Replace brief from a file</label>
+      <input id="revision_brief_file" type="file" accept=".txt,.md,.pdf,.docx">
+      <h3>Logos and overlays</h3>
+      <button type="button" id="revision_graphics_drop" class="drop">Drop graphics here, or click to choose</button>
+      <input id="revision_graphics_files" type="file" accept=".png,.jpg,.jpeg,.webp,.mp4,.mov,.webm" multiple hidden>
+      <ul id="revision_graphics_list" class="steps"></ul>
+      ${j.revision_needs_source ? `<label for="revision_source">Original video path on the Studio computer</label>
+        <input id="revision_source" type="text" required>` : ""}
+      <p class="mut">Studio creates a revision for review. Existing clips and scheduled posts stay as they are.</p>
+      <button class="btn" type="submit">Generate revision</button><div class="err" id="revision_error"></div>
+    </form></details>`;
+  if (j.clips.length) body += `<h3>Clips</h3><p class="mut">Approve the good ones: each approval takes the next free day on every platform.</p>
+    <div class="clips">${j.clips.map((c, i) => clipCard(j, c, i)).join("")}</div>`;
+  $("#job").innerHTML = `<div class="card">${head}${body}</div>`;
+  $("#cancel_clip")?.addEventListener("click", async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await api(`/api/jobs/${j.id}/cancel`, {method:"POST"});
+      await poll();
+    } catch (error) {
+      const message = $("#cancel_error");
+      if (message) message.textContent = error.message;
+    } finally { button.disabled = false; }
+  });
+  $("#revision_parent")?.addEventListener("click", () => { cur = j.revision_of; curSig = ""; renderJobs(); });
+  const revisionForm = $("#revise_job");
+  if (revisionForm) {
+    const revisionError = $("#revision_error");
+    const brief = $("#revision_brief");
+    const submit = revisionForm.querySelector('button[type="submit"]');
+    const entries = (j.graphics || []).map(entry => ({...entry}));
+    graphicsEditor("revision_graphics", entries, revisionError);
+    let hasBrief = false;
+    $("#revision_details").addEventListener("toggle", async event => {
+      if (!event.target.open || hasBrief) return;
+      submit.disabled = true;
+      try {
+        brief.value = (await api(`/api/jobs/${j.id}/brief`)).brief;
+        brief.disabled = false;
+        hasBrief = true;
+      } catch (error) { revisionError.textContent = error.message; }
+      finally { submit.disabled = false; }
+    });
+    $("#revision_brief_file").onchange = async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const form = new FormData();
+      form.append("file", file);
+      submit.disabled = true;
+      try {
+        brief.value = (await sendForm("/api/extract", form)).text;
+        brief.disabled = false;
+        hasBrief = true;
+      } catch (error) { revisionError.textContent = error.message; }
+      finally { submit.disabled = false; }
+    };
+    revisionForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    submit.disabled = true;
+    revisionError.textContent = "";
+    try {
+      const form = new FormData();
+      form.append("prompt", $("#revision_prompt").value);
+      form.append("source", $("#revision_source")?.value || "");
+      if (hasBrief) form.append("brief", brief.value);
+      form.append("keep_graphics", "1");
+      appendGraphics(form, entries);
+      const result = await sendForm(`/api/jobs/${j.id}/revise`, form);
+      cur = result.id; curSig = ""; await poll();
+    } catch (error) {
+      revisionError.textContent = error.message;
+      submit.disabled = false;
+    }
+    });
+  }
+  $("#restart")?.addEventListener("click", () => api(`/api/jobs/${j.id}/start`, {method: "POST"}).then(() => { curSig = ""; poll(); }));
+  $("#start")?.addEventListener("click", async () => {
+    try {
+      await api(`/api/jobs/${j.id}/config`, {method: "POST", body: JSON.stringify(readConfig(j.config))});
+      const wm = $("#wm")?.files[0]; if (wm) await upload(`/api/jobs/${j.id}/watermark`, wm, () => {});
+      await api(`/api/jobs/${j.id}/start`, {method: "POST"}); curSig = ""; poll();
+    } catch (e) { $("#jerr").textContent = e.message; }
+  });
+  j.clips.forEach((c, i) => $(`#again${i}`)?.addEventListener("click", async () => {
+    try {
+      const r = await api(`/api/jobs/${j.id}/clips/${encodeURIComponent(c.file)}/schedule`, {
+        method: "POST", body: JSON.stringify({buffer_channel: $(`#buffer${i}`)?.value || "", sponsored: $(`#paid${i}`)?.checked})
+      });
+      $(`#res${i}`).textContent = r.scheduled.map(e => `${e.platform}: ${e.when.replace("T", " ")} ${e.status === "failed" ? "✗ " + e.error : ""}`).join(" · ");
+      poll();
+    } catch (e) { $(`#res${i}`).textContent = e.message; }
+  }));
+  j.clips.forEach((c, i) => $(`#move${i}`)?.addEventListener("click", async event => {
+    const button = event.currentTarget, picker = $(`#move_account${i}`), result = $(`#res${i}`);
+    if (!picker.value) { result.textContent = "Choose a different account."; return; }
+    if (!confirm(`Move this TikTok post to ${picker.selectedOptions[0].textContent} at its next free time?`)) return;
+    button.disabled = true;
+    try {
+      const r = await api(`/api/jobs/${j.id}/clips/${encodeURIComponent(c.file)}/schedule`, {
+        method: "POST", body: JSON.stringify({move_tiktok: true, buffer_channel: picker.value})
+      });
+      await poll();
+      const entry = r.scheduled[0];
+      $(`#res${i}`).textContent = `${entry.account_name} · ${entry.status}${entry.error ? " · " + entry.error : ""}`;
+    } catch (e) { result.textContent = e.message; }
+    finally { button.disabled = false; }
+  }));
+  j.clips.forEach((c, i) => ["approve", "reject"].forEach(act => $(`#${act}${i}`)?.addEventListener("click", async () => {
+    try {
+      const r = await api(`/api/jobs/${j.id}/clips/${encodeURIComponent(c.file)}`, {method: "POST", body: JSON.stringify({
+        action: act, caption: $(`#cap${i}`).value, buffer_channel: $(`#buffer${i}`)?.value || "",
+        sponsored: $(`#paid${i}`)?.checked
+      })});
+      if (r.scheduled?.length) $(`#res${i}`).textContent = r.scheduled.map(e => `${e.platform}: ${e.when.replace("T", " ")} ${e.status === "failed" ? "✗ " + e.error : ""}`).join(" · ");
+      curSig = ""; poll();
+    } catch (e) { $(`#res${i}`).textContent = e.message; }
+  })));
+  j.clips.forEach((c, i) => $(`#paid${i}`)?.addEventListener("change", event => {
+    const picker = $(`#buffer${i}`);
+    picker.disabled = event.target.checked;
+    if (picker.disabled) picker.value = "";
+    $(`#buffer_help${i}`).hidden = !picker.disabled;
+  }));
+}
+function clipCard(j, c, i) {
+  const done = c.state !== "pending";
+  const channels = S.settings.has_buffer_key && j.config.platforms.includes("tiktok") ? S.settings.buffer_channels : [];
+  const paid = c.sponsored ?? j.config.sponsored ?? true;
+  const tiktokEntry = S.schedule.find(e => e.job === j.id && e.file === c.file && e.platform === "tiktok" && e.status !== "failed");
+  const moveChannels = tiktokEntry?.provider === "buffer" && ["waiting","scheduled"].includes(tiktokEntry.status)
+    ? channels.filter(ch => ch.id !== tiktokEntry.account_id) : [];
+  return `<div class="clip"><video src="/media/${j.id}/${encodeURIComponent(c.file)}" controls preload="metadata"></video>
+    <div style="margin:6px 0"><b>${esc(c.hook)}</b> <span class="mut">${c.duration}s${c.score ? ` · score ${c.score}` : ""}</span></div>
+    ${c.notes.length ? `<div class="notes">${c.notes.map(esc).join("<br>")}</div>` : ""}
+    <textarea id="cap${i}" ${done ? "disabled" : ""}>${esc(c.caption)}</textarea>
+    ${tiktokEntry ? `<p class="mut">TikTok · ${esc(tiktokEntry.account_name || tiktokEntry.provider || "Manual")} · ${esc(tiktokEntry.status)}</p>
+      ${moveChannels.length ? `<label for="move_account${i}">Change TikTok account</label>
+        <select id="move_account${i}"><option value="">Choose an account</option>
+        ${moveChannels.map(ch => `<option value="${esc(ch.id)}">${esc(ch.name)}</option>`).join("")}</select>
+        <button class="btn ghost" id="move${i}">Move TikTok post</button>` : ""}` :
+      channels.length && c.state !== "rejected" ? j.config.official_sound_required
+        ? `<p class="mut">This clip needs an official sound in TikTok. Studio uses the draft workflow.</p>`
+        : `<label class="check"><input type="checkbox" id="paid${i}" ${paid ? "checked" : ""}> Paid partnership</label>
+          <label for="buffer${i}">TikTok destination</label>
+          <select id="buffer${i}" ${paid ? "disabled" : ""}><option value="">Automatic</option>
+          ${channels.map(ch => `<option value="${esc(ch.id)}">${esc(ch.name)}</option>`).join("")}</select>
+          <p class="mut" id="buffer_help${i}" ${paid ? "" : "hidden"}>Paid partnerships use the configured posting provider. For an organic clip, clear Paid partnership to choose a Buffer account.</p>`
+        : ""}
+    ${done ? `<span class="pill ${c.state === "approved" ? "ok" : "bad"}">${c.state}</span>${c.state === "approved" ? ` <button class="btn ghost" id="again${i}">Schedule again</button>` : ""}`
+           : `<div class="row" style="margin-top:6px"><button class="btn" id="approve${i}">Approve</button><button class="btn ghost" id="reject${i}">Reject</button></div>`}
+    <div class="mut" id="res${i}"></div></div>`;
+}
+
+// ---- schedule
+const scheduleDate = new Intl.DateTimeFormat(undefined, {weekday:"long", month:"long", day:"numeric", year:"numeric", timeZone:"UTC"});
+
+const scheduleLogos = {
+  tiktok: '<rect width="24" height="24" rx="6" fill="#161616"/><path d="M13 5h2.1c.3 1.8 1.5 3 3.4 3.2v2.1a6 6 0 0 1-3.4-1.1v5.1a4.3 4.3 0 1 1-4.3-4.3h.7v2.2l-.7-.1a2.2 2.2 0 1 0 2.2 2.2z" fill="#fff"/>',
+  instagram: '<rect width="24" height="24" rx="6" fill="#c13584"/><rect x="5.5" y="5.5" width="13" height="13" rx="4" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="16.1" cy="7.9" r=".9" fill="#fff"/>',
+  youtube: '<rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="#f03"/><path d="M10 8.5 16 12l-6 3.5z" fill="#fff"/>',
+};
+
+function schedulePost(e) {
+  const [, hours, minutes, offset = ""] = e.when.match(/T(\d{2}):(\d{2})(?:.*?([+-]\d{2}:\d{2}|Z))?$/) || [];
+  const hour = Number(hours);
+  const meridiem = hour < 12 ? "AM" : "PM";
+  const clip = S.jobs.find(j => j.id === e.job)?.clips.find(c => c.file === e.file);
+  const title = clip?.hook || e.file?.replace(/\.mp4$/i, "").replace(/^\d+[_-]/, "").replace(/[-_]+/g, " ") || e.campaign;
+  const mediaPath = e.job && e.file ? `${encodeURIComponent(e.job)}/${encodeURIComponent(e.file)}` : "";
+  const platform = {tiktok:"TikTok", youtube:"YouTube", instagram:"Instagram"}[e.platform] || e.platform;
+  const logo = Object.hasOwn(scheduleLogos, e.platform) ? scheduleLogos[e.platform] : "";
+  const provider = {buffer:"Buffer", zernio:"Zernio", blotato:"Blotato"}[e.provider];
+  return `<article class="schedule-post">
+    <div class="schedule-clock"><time datetime="${esc(e.when)}">${hours ? `${hour % 12 || 12}:${minutes} <small>${meridiem}</small>` : esc(e.when)}</time>
+      ${offset ? `<div class="mut">UTC${offset === "Z" ? "" : offset}</div>` : ""}
+      <span class="pill ${e.status === "published" ? "ok" : ["failed","uncertain"].includes(e.status) ? "bad" : ["manual","waiting"].includes(e.status) ? "warn" : ""}">${esc(e.status)}</span>
+    </div>
+    ${mediaPath ? `<a class="schedule-thumb" href="/media/${mediaPath}" target="_blank" rel="noopener" aria-label="Open clip">
+      <span>Open clip</span><img src="/thumbnail/${mediaPath}" loading="lazy" alt="" width="62" height="110"></a>`
+      : '<span class="schedule-thumb">No preview</span>'}
+    <div><strong class="schedule-title">${esc(title || "Scheduled post")}</strong>
+      <p class="schedule-account">${logo ? `<svg class="schedule-platform-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${logo}</svg>` : ""}<span>${esc(platform || "")}${e.account_name ? ` · ${esc(e.account_name)}` : ""}</span></p>
+      ${provider ? `<div class="mut">${provider}${e.provider === "buffer" && e.status === "scheduled" ? (e.r2_media_url ? " · Media on R2" : " · Media on this PC") : ""}</div>` : ""}
+      ${e.caption ? `<p class="schedule-caption">${esc(e.caption)}</p>` : ""}
+      ${e.migration_error && e.status === "scheduled" ? `<div class="err">${esc(e.migration_error)}</div>` : ""}
+      ${e.error ? `<div class="err">${esc(e.error)}</div>` : ""}
+    </div>
+    <div class="schedule-actions"><button class="btn ghost" data-copy="${esc(e.caption || "")}">Copy caption</button>
+      ${mediaPath ? `<a class="btn ghost" href="/media/${mediaPath}" download>Download</a>` : ""}
+      ${e.url && /^https?:\/\//i.test(e.url) ? `<a class="btn ghost" href="${esc(e.url)}" target="_blank" rel="noopener">View post</a>` : ""}
+      ${["manual", "failed"].includes(e.status) ? `<button class="btn ghost" data-mark="${e.id}">Mark posted</button>` : ""}
+      ${!["published", "submitting", "uncertain"].includes(e.status) ? `<button class="btn ghost" data-cap="${e.id}">Edit caption</button><button class="btn ghost" data-del="${e.id}">Delete</button>` : ""}
+    </div>
+  </article>`;
+}
+
+function scheduleAccountKey(entry) {
+  return JSON.stringify([entry.provider || "", entry.platform, entry.account_id || entry.account_name || ""]);
+}
+
+const scheduleAccountNames = new Map();
+async function loadScheduleAccountNames() {
+  if (!S.settings.has_key) return;
+  const provider = S.settings.poster;
+  try {
+    const {items} = await api("/api/accounts");
+    for (const item of items) {
+      scheduleAccountNames.set(scheduleAccountKey({provider, platform: item.platform, account_id: item.id}), item.name);
+    }
+    renderSchedule();
+  } catch { /* Saved destination IDs remain available to the filter. */ }
+}
+
+function renderScheduleAccounts() {
+  const select = $("#schedule_account_filter"), selected = select.value;
+  const accounts = new Map();
+  const configured = (S.settings.buffer_channels || []).map(channel => ({
+    provider: "buffer", platform: "tiktok", account_id: channel.id, account_name: channel.name
+  }));
+  if (S.settings.has_key) {
+    for (const [platform, id] of Object.entries(S.settings.accounts || {})) {
+      if (id) configured.push({provider: S.settings.poster, platform, account_id: id});
+    }
+  }
+  for (const entry of [...configured, ...S.schedule]) {
+    const platform = {tiktok:"TikTok", youtube:"YouTube", instagram:"Instagram"}[entry.platform] || entry.platform;
+    const provider = {buffer:"Buffer", zernio:"Zernio", blotato:"Blotato"}[entry.provider];
+    const key = scheduleAccountKey(entry);
+    const account = entry.account_name || scheduleAccountNames.get(key);
+    const label = account ? `${platform} · ${account}` : entry.account_id
+      ? `${platform} · ${provider || "Account"} · ${entry.account_id}` : `${platform} · Account unknown`;
+    if (!accounts.has(key) || account) accounts.set(key, label);
+  }
+  const options = [...accounts].sort((a, b) => a[1].localeCompare(b[1]));
+  if (setHTML(select, '<option value="">All accounts</option>' +
+      options.map(([key, label]) => `<option value="${esc(key)}">${esc(label)}</option>`).join(""))) {
+    select.value = accounts.has(selected) ? selected : "";
+  }
+  return select.value;
+}
+
+function renderSchedule() {
+  const auto = S.settings.has_key;
+  const mode = S.settings.has_buffer_key && S.settings.buffer_channels.length
+    ? "Buffer rows marked waiting are queued in Studio. Keep Studio running to send them when Buffer has room."
+    : auto
+    ? `Auto mode: ${S.settings.poster === "zernio" ? "Zernio" : "Blotato"} posts these at the listed time. Rows marked 'manual' (e.g. Instagram with an official sound) are yours to post.`
+    : "Manual mode (no posting key): post each row yourself on its day, then mark it posted. Paste the post link so you can submit it to Whop.";
+  if ($("#schedmode").textContent !== mode) $("#schedmode").textContent = mode;
+  const days = new Map();
+  const filter = $("#schedule_filter").value;
+  const account = renderScheduleAccounts();
+  for (const entry of S.schedule) {
+    if ((filter === "active" && entry.status === "published") || (filter === "published" && entry.status !== "published")) continue;
+    if (account && scheduleAccountKey(entry) !== account) continue;
+    const date = entry.when.slice(0, 10);
+    if (!days.has(date)) days.set(date, []);
+    days.get(date).push(entry);
+  }
+  const rows = [...days].map(([date, posts]) => {
+    const day = new Date(date + "T00:00:00Z");
+    const label = Number.isNaN(day.getTime()) ? date : scheduleDate.format(day);
+    return `<section class="schedule-day"><h3>${esc(label)} <small>${posts.length} ${posts.length === 1 ? "post" : "posts"}</small></h3>
+      ${posts.map(schedulePost).join("")}</section>`;
+  }).join("");
+  const empty = S.schedule.length ? "No posts in this view." : "Nothing scheduled yet. Approve clips in Jobs.";
+  if (!setHTML($("#sched"), rows || `<p class="mut">${empty}</p>`)) return;
+  $("#sched").querySelectorAll(".schedule-thumb img").forEach(img => {
+    img.onerror = () => img.remove();
+    if (img.complete && !img.naturalWidth) img.remove();
+  });
+  $("#sched").querySelectorAll("[data-copy]").forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.copy).then(() => b.textContent = "Copied"));
+  $("#sched").querySelectorAll("[data-cap]").forEach(b => b.onclick = async () => {
+    const e = S.schedule.find(x => x.id === b.dataset.cap);
+    const caption = prompt("New caption (this is the full text that gets posted, hashtags included):", e.caption);
+    if (caption === null || caption.trim() === e.caption) return;
+    b.disabled = true; b.textContent = "Saving…";
+    try { await api(`/api/schedule/${e.id}/caption`, {method: "POST", body: JSON.stringify({caption})}); } catch (err) { alert(err.message); }
+    poll();
+  });
+  $("#sched").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    if (!confirm("Delete this scheduled post? It won't be posted.")) return;
+    try { await api(`/api/schedule/${b.dataset.del}/delete`, {method: "POST"}); } catch (err) { alert(err.message); }
+    poll();
+  });
+  $("#sched").querySelectorAll("[data-mark]").forEach(b => b.onclick = async () => {
+    const url = prompt("Paste the post link (optional, for your Whop submission):") ?? "";
+    await api(`/api/schedule/${b.dataset.mark}`, {method: "POST", body: JSON.stringify({url})}); poll();
+  });
+}
+$("#schedule_filter").onchange = renderSchedule;
+$("#schedule_account_filter").onchange = renderSchedule;
+$("#resched").onclick = async () => {
+  if (!confirm(`Move every post that hasn't gone out to ${[S.settings.post_time, S.settings.post_time2].filter(Boolean).join(" and ")}, filling each slot in order?`)) return;
+  $("#resched").disabled = true; $("#resched").textContent = "Rescheduling…";
+  try { const r = await api("/api/schedule/reschedule", {method: "POST"}); alert(`Moved ${r.moved} post(s).`); } catch (e) { alert(e.message); }
+  $("#resched").disabled = false; $("#resched").textContent = "Reschedule all to the current post time"; poll();
+};
+$("#refresh").onclick = async () => { $("#refresh").disabled = true; try { await api("/api/schedule/refresh", {method: "POST"}); } catch {} $("#refresh").disabled = false; poll(); };
+
+// ---- settings
+function fillSettings() {
+  const s = S.settings;
+  $("#s_model").value = s.model; $("#s_post_time").value = s.post_time; $("#s_post_time2").value = s.post_time2 || ""; $("#s_top").value = s.top;
+  $("#s_amd").value = s.amd === null ? "auto" : s.amd ? "on" : "off"; $("#s_tiktok_privacy").value = s.tiktok_privacy;
+  ["tiktok", "youtube", "instagram"].forEach(p => $(`#s_tag_${p}`).value = (s.platform_tags || {})[p] || "");
+  $("#s_poster").value = s.poster; $("#s_autopilot").checked = s.autopilot;
+  $("#haskey").textContent = s.has_key ? "(saved ✓)" : "(none)";
+  $("#buffer_key_status").textContent = s.has_buffer_key ? "(saved)" : "(none)";
+  $("#s_buffer_media_base").value = s.buffer_media_base || "";
+  for (const key of ["r2_account_id", "r2_bucket", "r2_public_base"]) $(`#${key}`).value = s[key] || "";
+  renderR2Status();
+  renderBufferChannels([]);
+  renderAccounts([]);
+}
+function renderR2Status() {
+  const s = S.settings;
+  $("#r2_status").textContent = s.r2_enabled
+    ? "R2 is enabled. Studio moves upcoming Buffer posts to R2 and shows their media location in Schedule."
+    : s.has_r2_keys ? "R2 keys saved. Complete the bucket settings to enable R2."
+    : "Use a dedicated public clips bucket and bucket-scoped Object Read & Write credentials.";
+}
+function renderBufferChannels(items) {
+  const saved = S.settings.buffer_channels || [];
+  const options = new Map([...saved, ...items].map(ch => [ch.id, ch.name]));
+  $("#buffer_channels").innerHTML = [0, 1, 2].map(i => `<label for="buffer_slot${i}">Channel ${i + 1}</label>
+    <select id="buffer_slot${i}"><option value="">Unused</option>
+    ${[...options].map(([id, name]) => `<option value="${esc(id)}" ${id === saved[i]?.id ? "selected" : ""}>${esc(name)}</option>`).join("")}
+    </select>`).join("");
+}
+$("#loadbuffer").onclick = async () => {
+  $("#serr").textContent = "";
+  try {
+    const key = $("#s_buffer_key").value.trim();
+    if (key) {
+      await api("/api/settings", {method: "POST", body: JSON.stringify({buffer_key: key})});
+      $("#s_buffer_key").value = "";
+      await poll();
+      $("#buffer_key_status").textContent = "(saved)";
+    }
+    renderBufferChannels((await api("/api/buffer/channels")).items);
+  } catch (e) { $("#serr").textContent = e.message; }
+};
+function renderAccounts(items) {
+  const a = S.settings.accounts || {};
+  $("#accs").innerHTML = ["tiktok", "instagram", "youtube"].map(p => {
+    const opts = items.filter(x => x.platform === p);
+    return `<div><label>${p} account</label><select id="acc_${p}"><option value="">— don't auto-post —</option>
+      ${opts.map(x => `<option value="${esc(x.id)}" ${x.id === a[p] ? "selected" : ""}>${esc(x.name)}</option>`).join("")}
+      ${a[p] && !opts.some(x => x.id === a[p]) ? `<option value="${esc(a[p])}" selected>saved: ${esc(a[p])}</option>` : ""}</select></div>`;
+  }).join("");
+}
+$("#loadacc").onclick = async () => {
+  $("#serr").textContent = "";
+  try { if ($("#s_key").value) await saveSettings(); renderAccounts((await api("/api/accounts")).items); }
+  catch (e) { $("#serr").textContent = e.message; }
+};
+$("#clearkey").onclick = async () => { await api("/api/settings", {method: "POST", body: JSON.stringify({clear_key: true})}); await poll(); fillSettings(); };
+async function saveSettings() {
+  const buffer_channels = [0, 1, 2].map(i => $(`#buffer_slot${i}`)?.selectedOptions[0])
+    .filter(option => option?.value).map(option => ({id: option.value, name: option.textContent}));
+  const accounts = {}; ["tiktok", "instagram", "youtube"].forEach(p => { const v = $(`#acc_${p}`)?.value; if (v) accounts[p] = v; });
+  const amd = {auto: null, on: true, off: false}[$("#s_amd").value];
+  await api("/api/settings", {method: "POST", body: JSON.stringify({model: $("#s_model").value.trim(), post_time: $("#s_post_time").value || "07:00", post_time2: $("#s_post_time2").value,
+    ...Object.fromEntries(["r2_account_id", "r2_bucket", "r2_public_base", "r2_access_key", "r2_secret_key"].map(k => [k, $(`#${k}`).value.trim()])),
+    buffer_key: $("#s_buffer_key").value.trim(), buffer_media_base: $("#s_buffer_media_base").value.trim(), buffer_channels,
+    top: Number($("#s_top").value) || 10, amd, tiktok_privacy: $("#s_tiktok_privacy").value, poster: $("#s_poster").value, autopilot: $("#s_autopilot").checked, platform_tags: Object.fromEntries(["tiktok", "youtube", "instagram"].map(p => [p, $(`#s_tag_${p}`).value.trim()])), post_key: $("#s_key").value.trim(), accounts})});
+  $("#s_key").value = ""; $("#s_buffer_key").value = ""; curSig = ""; await poll();
+  $("#r2_access_key").value = ""; $("#r2_secret_key").value = ""; renderR2Status();
+  $("#buffer_key_status").textContent = S.settings.has_buffer_key ? "(saved)" : "(none)";
+  $("#haskey").textContent = S.settings.has_key ? "(saved ✓)" : "(none)";
+}
+$("#savesettings").onclick = async () => { $("#serr").textContent = ""; try { await saveSettings(); $("#sstat").textContent = "Saved"; setTimeout(() => $("#sstat").textContent = "", 2000); } catch (e) { $("#serr").textContent = e.message; } };
+</script>
+</body>
+</html>
