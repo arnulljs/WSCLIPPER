@@ -716,6 +716,14 @@ def normalize_keyed_logo(path, work):
     return target
 
 
+def haar_detectors(*names):
+    import cv2
+
+    if not hasattr(cv2, "CascadeClassifier"):
+        raise SystemExit("Clipper needs OpenCV's Haar classifier. Install opencv-python-headless<5 and remove any OpenCV 5 package shadowing it.")
+    return [cv2.CascadeClassifier(cv2.data.haarcascades + name) for name in names]
+
+
 def graphic_placements(video, start, end, vf, a, watermark):
     """Choose fixed side placements from the final framing, preferring quiet regions away from faces."""
     import cv2
@@ -751,7 +759,7 @@ def graphic_placements(video, start, end, vf, a, watermark):
                                capture_output=True).stdout
         if len(frame) == 270 * 480:
             samples.append(np.frombuffer(frame, np.uint8).reshape(480, 270))
-    detector = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    detector, = haar_detectors("haarcascade_frontalface_default.xml")
     faces = [box for sample in samples for box in detector.detectMultiScale(sample, 1.1, 4, minSize=(20, 20))]
     motion = np.abs(np.diff(np.array(samples, dtype=np.float32), axis=0)).mean(axis=0) if len(samples) > 1 else None
 
@@ -1005,8 +1013,7 @@ def detect_facecam(video, work, split, samples=24):
     if cache.exists():
         return tuple(json.loads(cache.read_text())["box"] or ()) or None
     import cv2, numpy as np
-    dets = [cv2.CascadeClassifier(cv2.data.haarcascades + n)
-            for n in ("haarcascade_frontalface_alt2.xml", "haarcascade_frontalface_default.xml")]
+    dets = haar_detectors("haarcascade_frontalface_alt2.xml", "haarcascade_frontalface_default.xml")
     dur, faces, frames = duration(video), [], []
     for i in range(samples):
         png = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", f"{dur * (i + 0.5) / samples:.1f}", "-i", str(video),
@@ -1249,8 +1256,12 @@ def main():
             words = refine_words(video, work, picks, words, a.caption_model, a.gpu, hint)
         if auto_cam:
             a.facecam = detect_facecam(video, work, a.split)
+            if not a.facecam and a.graphic_position == "separator" and (a.graphic or a.watermark):
+                raise SystemExit("Could not find the facecam for the watermark separator. Set a manual facecam box in Jobs, then retry.")
             a.layout = "stack" if a.facecam else "blur"
             print(f"facecam: {a.facecam} -> stack" if a.facecam else "facecam: none found -> blur layout")
+        if a.graphic_position == "separator" and a.layout != "stack" and (a.graphic or a.watermark):
+            raise SystemExit("The watermark separator requires Stack layout and a valid facecam box.")
         render(video, work, picks, words, a, sfx_files)
     print("\nAll done. Review every clip before posting.")
 

@@ -60,6 +60,8 @@ Turn it into settings for an automatic clipping tool. Reply with ONLY one JSON o
  "platforms": ["tiktok","instagram"],               // only from tiktok/instagram/youtube, only where posts count for this campaign
  "official_sound_required": false,                  // true if an official platform sound must be attached / only official audio allowed
  "watermark_required": false,                       // true if a provided watermark/logo must be on every clip
+ "graphic_position": "above",                       // "separator" for a required logo strip between facecam and gameplay; "above", "auto", or "middle_left" otherwise
+ "graphic_width": 0.0,                               // requested fraction of total frame width; 0.333 for a one-third-wide watermark; 0 uses the default
  "caption_must": [],                                // short exact strings EVERY post caption must contain (e.g. "#ad", "#JoKoy", a URL). Only what the brief requires
  "caption_ban": [],                                 // names/words the brief forbids mentioning
  "on_screen_lines": [],                             // ONLY if the brief requires picking from approved on-screen lines: list them exactly. else []
@@ -392,8 +394,8 @@ Use the current caption from clips for any retained clip whose caption was edite
 caption terms, watermark, audio rules and other requirements. Output JSON only with these keys:
 {{"picks": [{{"start": 0, "end": 15, "hook": "on-screen headline", "caption": "social caption"}}],
   "settings": {{}}, "summary": "what changed"}}
-Return the full revised picks array for clip changes, or null to keep the current picks and apply rendering
-settings only. All start/end times are absolute seconds within the source video.
+Return the full revised picks array for clip changes, or null to keep the current picks and rerender
+with the requested settings, including when those settings are already saved. All start/end times are absolute seconds.
 Copy applicable fields (emojis, sfx, cold_open, score, song_at) from existing picks when keeping them.
 Remove whole from a pick when changing its start/end. Only return necessary setting changes.
 Supported settings: {", ".join(sorted(allowed))}. layout is crop, blur or stack. In stack layout,
@@ -437,7 +439,7 @@ changes can be represented, return an empty picks array and say why in the summa
             revised_picks.append({**pick, "caption": captions.get(name, pick.get("caption", ""))})
         result = {"picks": revised_picks, "summary": "Updated the overlays and kept the existing edit."}
     revised = result.get("picks")
-    if "picks" in result and revised is None and result.get("settings"):
+    if "picks" in result and revised is None and isinstance(result.get("settings"), dict):
         revised = snapshot["picks"]
     if not isinstance(revised, list) or not revised:
         summary = result.get("summary")
@@ -522,12 +524,12 @@ def clip(jid):
                 decide(jid, c["file"], "approve")
 
 
-def begin(jid):
+def begin(jid, config=None):
     with LOCK:
         job = get_job(jid)
         if job["status"] in ("clipping", "cancelling"):
             raise ValueError("Clipping is already active for this job.")
-        put_job({**job, "status": "clipping", "note": ""})
+        put_job({**job, "config": config if config is not None else job["config"], "status": "clipping", "note": ""})
     try:
         enqueue("clip", jid)
     except Exception:
@@ -1267,8 +1269,19 @@ def start(jid):
         return jsonify(error="Clipping is already active for this job."), 409
     if j["config"]["watermark_required"] and not ((job_path(jid) / "watermark.png").exists() or j.get("graphics")):
         return jsonify(error="This campaign needs its watermark or logo."), 400
+    supplied = (request.get_json(silent=True) or {}).get("facecam")
+    config = None
+    if supplied:
+        valid = isinstance(supplied, str) and re.fullmatch(r"[\d.]+,[\d.]+,[\d.]+,[\d.]+", supplied)
+        try:
+            x, y, w, h = map(float, supplied.split(",")) if valid else (0, 0, 0, 0)
+        except ValueError:
+            x, y, w, h = 0, 0, 0, 0
+        if j["config"]["layout"] != "stack" or not (0 < w <= 1 - x and 0 < h <= 1 - y):
+            return jsonify(error="Enter a valid facecam box as x,y,w,h with fractions between 0 and 1."), 400
+        config = {**j["config"], "facecam": supplied}
     try:
-        begin(jid)
+        begin(jid, config)
     except ValueError as ex:
         return jsonify(error=str(ex)), 409
     return jsonify(ok=True)

@@ -407,7 +407,10 @@ function renderJob(j) {
     <p class="mut">Adjustment: ${esc(j.adjustment)}</p>
     ${j.revision_summary ? `<p>${esc(j.revision_summary)}</p>` : ""}`;
   if (j.status === "analyzing" || j.status === "waiting-video") body += `<p>Reading the brief with your AI model… usually under a minute.</p>`;
-  if (j.revision_of && j.status === "failed") body += `<button class="btn" id="restart">Retry revision</button>`;
+  if (j.revision_of && j.status === "failed") body += `
+    ${j.config?.layout === "stack" ? `<label for="retry_facecam">Facecam box (x,y,w,h, optional)</label>
+      <input id="retry_facecam" type="text" value="${esc(j.config.facecam || "")}" placeholder="0,0.12,0.21,0.28">` : ""}
+    <button class="btn" id="restart">Retry revision</button><div class="err" id="retry_error"></div>`;
   if (j.config && (j.status === "configured" || (j.status === "failed" && !j.revision_of))) {
     const c = j.config;
     body += `<p class="mut">This is what the AI understood from the brief. Fix anything wrong, then start.</p>
@@ -506,7 +509,14 @@ function renderJob(j) {
     }
     });
   }
-  $("#restart")?.addEventListener("click", () => api(`/api/jobs/${j.id}/start`, {method: "POST"}).then(() => { curSig = ""; poll(); }));
+  $("#restart")?.addEventListener("click", async () => {
+    try {
+      await api(`/api/jobs/${j.id}/start`, {method: "POST", body: JSON.stringify({facecam: $("#retry_facecam")?.value.trim()})});
+      curSig = ""; await poll();
+    } catch (error) {
+      if ($("#retry_error")) $("#retry_error").textContent = error.message;
+    }
+  });
   $("#start")?.addEventListener("click", async () => {
     try {
       await api(`/api/jobs/${j.id}/config`, {method: "POST", body: JSON.stringify(readConfig(j.config))});
